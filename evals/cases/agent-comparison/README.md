@@ -4,6 +4,9 @@ This benchmark compares the official Codex CLI with Felan's full built-in
 extension surface on `codex-vs-felan-checkout`, cloned from the existing
 `prewalk/checkout` task.
 
+[Retained comparison results](../../../results/README.md) are organized by
+benchmark; local run artifacts are not committed.
+
 ## Task and controls
 
 The task is a non-trivial authenticated Storzy checkout implementation. It
@@ -65,3 +68,45 @@ bun node_modules/harness-evals/dist/cli.js view \
 
 Use `--cleanup` for runs where adapter config snapshots should be removed after
 completion. Do not commit credentials, run artifacts, or generated reports.
+
+## Claude Code OAuth versus Felan Gateway · Opus 5.5
+
+`claude-oauth-vs-felan-gateway-opus-5-5` selects the same
+`codex-vs-felan-checkout` case above; it does not duplicate or modify the task,
+workspace setup, or hidden verifier. The comparison uses three trials per arm,
+the same 30-minute limit, and correctness before agent-step duration.
+
+- `claude-opus-oauth` runs Claude Code `claude-opus-5-5` at medium effort using
+  the existing Claude OAuth account, supplied as `CLAUDE_CODE_OAUTH_TOKEN`.
+  The managed image installs the current Claude Code CLI, which must be v2.1.280
+  or later for Opus 5.5. `--dangerously-skip-permissions` is used only inside
+  the isolated harness container so the agent can complete the task unattended.
+- `felan-opus-gateway` runs the current published Felan release with
+  `vercel-ai-gateway/anthropic/claude-opus-5.5` at medium thinking and receives
+  `AI_GATEWAY_API_KEY`. Only Prewalk's headless lifecycle settings are
+  overridden; its implementation model and thinking level use Felan's defaults.
+  Other extensions use their defaults. Record the resolved Felan version and
+  any models selected by its extensions when interpreting results.
+
+Set `CLAUDE_CODE_OAUTH_TOKEN` and `AI_GATEWAY_API_KEY` in a secure shell or
+secret manager before running. Do not put either value in YAML. On macOS, a
+Claude subscription login held only in the Keychain is not available to Docker;
+use `claude setup-token` once and securely export its resulting token. Unset
+`ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, and `ANTHROPIC_BASE_URL` for this
+run so they cannot take precedence over Claude OAuth. The Claude profile does
+not receive Felan's Gateway key.
+
+```bash
+bun node_modules/harness-evals/dist/cli.js list \
+  --config agent-comparison-evals.yaml \
+  --benchmark claude-oauth-vs-felan-gateway-opus-5-5
+
+# Provider-backed; requires separate explicit authorization for six attempts.
+env -u ANTHROPIC_API_KEY -u ANTHROPIC_AUTH_TOKEN -u ANTHROPIC_BASE_URL \
+  bun run run:comparison --benchmark claude-oauth-vs-felan-gateway-opus-5-5 --concurrency 1
+```
+
+Listing only validates the local configuration; it does not validate either
+credential, confirm Gateway routing or the billed model, or evaluate task
+quality. Claude OAuth subscription usage and Gateway metered cost are different
+auth/billing paths; do not compare them as equivalent dollar costs.

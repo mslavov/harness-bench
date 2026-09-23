@@ -78,6 +78,37 @@ agents:
         felanTui:
           memoryProcessing: false
 
+  claude-opus-oauth:
+    adapter: claude-code
+    label: Claude Code · Opus 5.5 · OAuth
+    comparisonId: claude-opus-5-5-oauth
+    model: claude-opus-5-5
+    apiKeyEnv: CLAUDE_CODE_OAUTH_TOKEN
+    timeoutMs: 1800000
+    useCurrentConfig: false
+    args:
+      - --effort
+      - medium
+      - --dangerously-skip-permissions
+
+  felan-opus-gateway:
+    adapter: felan
+    label: Felan · Opus 5.5 · Vercel Gateway
+    comparisonId: felan-opus-5-5-gateway
+    provider: vercel-ai-gateway
+    model: anthropic/claude-opus-5.5
+    thinking: medium
+    apiKeyEnv: AI_GATEWAY_API_KEY
+    timeoutMs: 1800000
+    useCurrentConfig: false
+    config:
+      settings:
+        extensionConfig:
+          prewalk:
+            restorePlanner: true
+            entryApproval: allow
+            planReview: skip
+
 scoring:
   verifierReward:
     weight: 1
@@ -96,6 +127,28 @@ benchmarks:
     arms:
       baseline: codex-clean
       candidate: felan-all-extensions
+    trials: 3
+    qualityGates:
+      - metric: quality.passRate
+        min: 0.8
+    objective:
+      - metric: quality.passRate
+        goal: maximize
+      - metric: duration.stepsMs
+        goal: minimize
+    aggregation:
+      trials: median
+      cases: macroMean
+
+  claude-oauth-vs-felan-gateway-opus-5-5:
+    revision: 4
+    label: Claude Code OAuth versus Felan Gateway · Opus 5.5
+    description: Compare Claude Code and Felan on the same authenticated checkout task with Opus 5.5 at medium effort, using their respective OAuth and Vercel Gateway auth.
+    select:
+      cases: [codex-vs-felan-checkout]
+    arms:
+      baseline: claude-opus-oauth
+      candidate: felan-opus-gateway
     trials: 3
     qualityGates:
       - metric: quality.passRate
